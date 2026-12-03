@@ -26,7 +26,7 @@
       /* Grafik — renk işi: vurgu (seçili dönem / uygunsuzluk) kırmızı, geri kalan gri; roller kategorik */
       --veri: #dc2626; --soluk: #d1d5db; --izgara: #eceef1; --taban: #c2c2c2;
       --kaynak: #f47230; --montaj: #257de0; --atanmamis: #9ca3af;
-      --acik: #dc2626; --duzelttim: #257de0; --giderildi: #9ca3af;
+      --acik: #dc2626; --giderildi: #9ca3af;
       /* Durum (her zaman simge + yazıyla) */
       --iyi: #0aac23; --iyi-yazi: #006c10; --iyi-zemin: #ecfdf3; --kotu-yazi: #b91c1c; --kotu-zemin: #fef2f2;
       --uyari-zemin: #fef3c7; --uyari-yazi: #78350f;
@@ -126,8 +126,6 @@
     .rozet.devam { background: var(--uyari-zemin); color: var(--uyari-yazi); font-size: 12px; }
     .rozet.acik { background: var(--kirmizi-acik); color: var(--kirmizi-koyu); }
     .rozet.gid { background: var(--gri-zemin); color: var(--yazi2); }
-    .rozet.duz { background: #eff6ff; color: #1d4ed8; }
-    .rozet.red { background: #fff7ed; color: #9a3412; }
     .rozet.k { background: #fff1e8; color: #9a3412; }
     .rozet.m { background: #eff6ff; color: #1d4ed8; }
     .rozet.yeni { background: var(--kirmizi); color: #fff; }
@@ -247,7 +245,7 @@
     .parcali { display: flex; gap: 2px; height: 28px; margin: 4px 0 2px; }
     .parcali > span { display: flex; align-items: center; padding: 0 8px; border-radius: 4px; color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; min-width: 0; }
     .parcali > span.k-yazi { color: #0b0b0b; }
-    .p-acik { background: var(--acik); } .p-duz { background: var(--duzelttim); } .p-gid { background: var(--giderildi); }
+    .p-acik { background: var(--acik); } .p-gid { background: var(--giderildi); }
     .p-k { background: var(--kaynak); } .p-m { background: var(--montaj); } .p-yok { background: var(--atanmamis); }
     .ozet-sayi { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
     .ozet-sayi div b { display: block; font-size: 22px; font-weight: 900; line-height: 1.1; }
@@ -421,14 +419,14 @@
   // veritabanı; KaliteX'in ve KaliteX Ekip'in kayıtlarına dokunulmaz).
   //
   // KaliteX'e hiçbir şey YAZMAZ. Okuduğu yerler:
-  //   • kf_forms, kx_ayarlar ('sorumluluk', 'personel'), ekip_duzeltmeler (KaliteX Ekip) — Supabase
+  //   • kf_forms, kx_ayarlar ('sorumluluk', 'personel') — Supabase
   //   • kf-photos deposundaki fotoğraflar (düzenleyici oturumuyla)
   //   • /KaliteX/kalite.html → herkese açık bağlantı anahtarı, hata sorumluluğu listesi, model → seri
   // Hesaplar KaliteX'in kendi raporlarıyla birebir aynıdır:
   //   • dönem toplamları, madde / grup / model tabloları ve "Ne değişti?" → arşivdeki dönem raporu (donemler.mjs)
   //   • hata sorumluluğu ve personel → KaliteX kxFormSorumlu / _prOzet (personel raporu)
   // ═══════════════════════════════════════════════════════════════════════════
-  const PANO_SURUM = 'kalitex-pano-v1'; // sw.js içindeki CACHE ile AYNI olmalı
+  const PANO_SURUM = 'kalitex-pano-v2'; // sw.js içindeki CACHE ile AYNI olmalı
   const SB_URL = 'https://rhrhueocmcjtntkyyack.supabase.co';
   const KALITEX_HTML = '/KaliteX/kalite.html';
   const FOTO_KOVA = 'kf-photos';
@@ -436,7 +434,8 @@
   const KURAL_YENILE_MS = 6 * 3600 * 1000;   // KaliteX kuralları 6 saatte bir tazelenir
   const YETKI_YENILE_MS = 6 * 3600 * 1000;   // düzenleyici yetkisi 6 saatte bir yeniden doğrulanır
   const ON_EK = 'kxp_';
-  const LS = { oturum: 'kxp_oturum', kurallar: 'kxp_kurallar', kxAyar: 'kxp_kx_ayar', ekip: 'kxp_ekip', tur: 'kxp_tur', metrik: 'kxp_metrik' };
+  const LS = { oturum: 'kxp_oturum', kurallar: 'kxp_kurallar', kxAyar: 'kxp_kx_ayar', tur: 'kxp_tur', metrik: 'kxp_metrik' };
+  try { localStorage.removeItem('kxp_ekip'); } catch (e) { /* yoksay */ } // v1'in KaliteX Ekip düzeltme kopyası; artık okunmuyor
   const IDB_AD = 'kalitex-pano';
   let SB_KEY = ''; // KaliteX'in herkese açık (publishable) anahtarı — kalite.html'den okunur, dosyaya yazılmaz
 
@@ -696,7 +695,7 @@
     const t = OTURUM && OTURUM.token;
     OTURUM = null;
     try { Object.keys(localStorage).filter(k => k.startsWith(ON_EK)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* yoksay */ }
-    D.formlar = []; D.kayitlar = []; D.ekip = new Map(); D.ekipImza = ''; D.kxAyar = {}; D.hazir = false; D.sonYenileme = 0;
+    D.formlar = []; D.kayitlar = []; D.kxAyar = {}; D.hazir = false; D.sonYenileme = 0;
     GORUNUM = null; CEKMECE = null;
     fotoBellekTemizle();
     await idbSil();
@@ -897,7 +896,7 @@
 
   // ═══ Uygulama durumu ═══
   const D = {
-    kurallar: null, kxAyar: lsJson(LS.kxAyar) || {}, ekip: new Map((lsJson(LS.ekip) || []).map(d => [d.form_id + '|' + d.kod, d])),
+    kurallar: null, kxAyar: lsJson(LS.kxAyar) || {},
     formlar: [], kayitlar: [], ilkGun: null, seriSayac: new Map(),
     hazir: false, yukleniyor: false, hata: '', cevrimdisi: false, sonYenileme: 0, ilkYukleme: true
   };
@@ -1615,12 +1614,9 @@
       : F.durum === 'iyi' ? `<div class="karar iyi">${IKON.iyi}<span>İyileşme: geçme oranı ${esc(V.od.ad)} dönemine göre ${esc(F.metin.replace(/^\+/, ''))} yükseldi.</span></div>`
         : F.durum === 'kotu' ? `<div class="karar kotu">${IKON.kotu}<span>Kötüleşme: geçme oranı ${esc(V.od.ad)} dönemine göre ${esc(F.metin.replace(/^−/, ''))} düştü.</span></div>`
           : `<div class="karar notr">${IKON.notr}<span>Geçme oranı ${esc(V.od.ad)} dönemiyle aynı.</span></div>`;
-    // Uygunsuzlukların durumu: açık / ekip "Düzelttim" dedi / giderildi
-    const du = { acik: 0, duz: 0, gid: 0 };
-    V.F.forEach(k => k.o.hayirlar.forEach(h => {
-      if (h.giderildi) du.gid++;
-      else { const e = D.ekip.get(k.id + '|' + h.kod); if (e && e.durum === 'duzeltildi') du.duz++; else du.acik++; }
-    }));
+    // Uygunsuzlukların durumu: açık (KaliteX'te hâlâ HAYIR) / giderildi (kalite sonradan EVET'e çevirdi)
+    const du = { acik: 0, gid: 0 };
+    V.F.forEach(k => k.o.hayirlar.forEach(h => { if (h.giderildi) du.gid++; else du.acik++; }));
     return `<section class="bolum" id="b-ozet">${bolumBas(1, baslik, alt)}
       <div class="ozet-izgara">
         <div class="kart kahraman" title="${esc(METRIK.gecme.aciklama)}">
@@ -1646,7 +1642,6 @@
         <div class="kart"><div class="kart-bas"><div><h3>Uygunsuzlukların durumu</h3><p>${sTam(t.hayir)} uygunsuzluk · ${sTam(t.uygunsuzMakine)} makinede</p></div></div>
           ${parcaliHtml([
             { ad: 'Açık', deger: du.acik, sinif: 'p-acik' },
-            { ad: 'Düzelttim (ekip bildirdi)', deger: du.duz, sinif: 'p-duz' },
             { ad: 'Giderildi (sonradan EVET)', deger: du.gid, sinif: 'p-gid', koyuYazi: true }
           ])}
           <div class="ozet-sayi">
@@ -1871,13 +1866,8 @@
     fotolariDoldur(c);
     if (yeni) { const k = c.querySelector('.kapat'); if (k) k.focus({ preventScroll: true }); }
   }
-  const ekipDurum = (formId, kod, giderildi) => {
-    if (giderildi) return '<span class="rozet gid">✓ Giderildi</span>';
-    const e = D.ekip.get(formId + '|' + kod);
-    if (e && e.durum === 'duzeltildi') return `<span class="rozet duz" title="KaliteX Ekip">🔧 Düzelttim dedi${e.tarih ? ' · ' + esc(kisaNokta(trGun(e.tarih))) : ''}</span>`;
-    if (e && e.durum === 'reddedildi') return '<span class="rozet red" title="KaliteX Ekip">↩ Düzeltme kabul edilmedi</span>';
-    return '<span class="rozet acik">● Açık</span>';
-  };
+  // Uygunsuzluğun durumu: kalite KaliteX'te sonradan EVET'e çevirdiyse "Giderildi", değilse "Açık"
+  const durumRozet = giderildi => giderildi ? '<span class="rozet gid">✓ Giderildi</span>' : '<span class="rozet acik">● Açık</span>';
   function makineAdi(k) { return (k.ad || 'Adsız') + ' · ' + k.modelEt; }
   function maddeIcerik(kod) {
     const V = GORUNUM;
@@ -1901,7 +1891,7 @@
         ${notlar.length ? `<h4>Kalite notları</h4><div class="liste">${notlar.map(n => `<div class="oge"><p style="margin:0">${esc(n.metin)}${n.n > 1 ? ` <b>×${n.n}</b>` : ''}</p></div>`).join('')}</div>` : ''}
         ${fotolar.length ? `<h4>Fotoğraflar (${fotolar.length})</h4>${fotoIzgara(fotolar)}` : ''}
         <h4>Makineler${makineler.length ? ` (${makineler.length})` : ''}</h4>
-        ${makineler.length ? `<div class="liste">${makineler.map(x => `<button class="oge" data-is="makine" data-id="${esc(x.k.id)}"><div class="oge-bas"><b>${esc(x.k.ad || 'Adsız')}</b>${ekipDurum(x.k.id, kod, x.giderildi)}</div>
+        ${makineler.length ? `<div class="liste">${makineler.map(x => `<button class="oge" data-is="makine" data-id="${esc(x.k.id)}"><div class="oge-bas"><b>${esc(x.k.ad || 'Adsız')}</b>${durumRozet(x.giderildi)}</div>
           <p>${esc(x.k.modelEt)} · ${esc(noktali(x.k.gun))}${kisiAdi(x.k) ? ' · ' + esc(kisiAdi(x.k)) : ''}</p>${x.durum ? `<div class="not"><small>Not</small>${esc(x.durum)}</div>` : ''}</button>`).join('')}</div>`
           : `<div class="bos" style="padding:12px">Bu dönemde çıkmadı.</div>`}`
     };
@@ -1921,7 +1911,7 @@
         <p>Kaynakçı: <b>${esc(k.sor.kisi.K.ad || '—')}</b> · Montajcı: <b>${esc(k.sor.kisi.M.ad || '—')}</b></p>`,
       html: `<div class="mini-kpi"><div><b>${s.hayir}</b><span>uygunsuzluk (${s.giderilen} giderildi)</span></div><div><b>${esc(sYuzde(s.gecme))}</b><span>madde geçme</span></div><div><b>${s.dolu}/${s.toplam}</b><span>dolu madde</span></div></div>
         <h4>Uygunsuzluklar</h4>
-        ${k.o.hayirlar.length ? `<div class="liste">${k.o.hayirlar.map(h => `<div class="oge"><div class="oge-bas"><span><span class="kod">${esc(h.kod)}</span> <span class="kucuk" style="color:var(--gri);font-size:12px">· ${esc(h.grup || '—')}${rolYaz(h) ? ' · ' + esc(rolYaz(h)) : ''}</span></span>${ekipDurum(k.id, h.kod, h.giderildi)}</div>
+        ${k.o.hayirlar.length ? `<div class="liste">${k.o.hayirlar.map(h => `<div class="oge"><div class="oge-bas"><span><span class="kod">${esc(h.kod)}</span> <span class="kucuk" style="color:var(--gri);font-size:12px">· ${esc(h.grup || '—')}${rolYaz(h) ? ' · ' + esc(rolYaz(h)) : ''}</span></span>${durumRozet(h.giderildi)}</div>
           <p style="font-weight:700;color:var(--yazi)">${esc(h.aciklama)}</p>${h.durum ? `<div class="not"><small>Not</small>${esc(h.durum)}</div>` : ''}
           ${(fotoHarita.get(h.kod) || []).length ? fotoIzgara(fotoHarita.get(h.kod).map(p => ({ p, alt: h.kod }))) : ''}</div>`).join('')}</div>` : '<div class="bos" style="padding:12px">Uygunsuzluk yok 👏</div>'}
         ${k.o.aksilikler.length || k.o.revizeler.length ? `<h4>Form notları</h4><div class="liste">${k.o.aksilikler.map(n => `<div class="oge"><p style="margin:0"><b>Aksilik:</b> ${esc(n)}</p></div>`).join('')}${k.o.revizeler.map(n => `<div class="oge"><p style="margin:0"><b>Revize:</b> ${esc(n)}</p></div>`).join('')}</div>` : ''}
@@ -2107,9 +2097,8 @@
           if (OTURUM && (oturumHatasi(e) || (e instanceof SbHata && e.durum === 403))) { await cikisYap(true, 'Oturumun süresi doldu. Tekrar giriş yapın.'); return; }
         }
       }
-      const [ayar, ekip, es] = await Promise.allSettled([
+      const [ayar, es] = await Promise.allSettled([
         sb('kx_ayarlar?select=anahtar,deger&anahtar=in.(sorumluluk,personel)'),
-        sbHepsi('ekip_duzeltmeler?select=form_id,kod,durum,tarih,red_tarih', 'form_id.asc,kod.asc'),
         formlariEsitle()
       ]);
       if (!OTURUM) return;
@@ -2117,10 +2106,6 @@
       if (ayar.status === 'fulfilled') {
         const yeni = {}; (ayar.value || []).forEach(r => { yeni[r.anahtar] = r.deger; });
         if (JSON.stringify(yeni) !== JSON.stringify(D.kxAyar)) { D.kxAyar = yeni; lsYaz(LS.kxAyar, yeni); degisti = true; }
-      }
-      if (ekip.status === 'fulfilled') {
-        const imza = JSON.stringify(ekip.value || []);
-        if (imza !== D.ekipImza) { D.ekipImza = imza; D.ekip = new Map((ekip.value || []).map(d => [d.form_id + '|' + d.kod, d])); lsYaz(LS.ekip, ekip.value || []); degisti = true; }
       }
       if (es.status === 'fulfilled') {
         if (es.value.indirilen || es.value.silinen || !D.formlar.length) { D.formlar = await idbIs('readonly', st => st.getAll()); degisti = true; }
